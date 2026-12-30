@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Digger</title>
+<style>
+body{margin:0;background:#07080f;color:#e8eaf2;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;display:grid;place-items:center;min-height:100vh}
+.box{width:340px;background:#0f111c;border:1px solid #1f2333;border-radius:18px;padding:28px;text-align:center}
+.logo{width:54px;height:54px;border-radius:14px;background:linear-gradient(135deg,#5ec8e6,#b05ee6);display:grid;place-items:center;font-weight:700;color:#fff;margin:0 auto 14px}
+h1{margin:0 0 6px;font-size:22px}p{color:#8087a0;margin:0 0 16px}
+input{width:100%;box-sizing:border-box;background:#07080f;color:#e8eaf2;border:1px solid #1f2333;border-radius:10px;padding:11px;font:inherit;text-align:center;letter-spacing:.06em}
+button{width:100%;margin-top:12px;background:#5ec8e6;color:#04222c;border:0;border-radius:999px;padding:12px;font:inherit;font-weight:700;cursor:pointer}
+#m{min-height:22px;margin:12px 0 0;color:#e0566b}.small{font-size:12px;margin:14px 0 0}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="logo">DG</div>
+  <h1>Digger</h1>
+  <p>Introduz o teu código de acesso.</p>
+  <input id="c" placeholder="DIG-XXXX-XXXX-XXXX" autocomplete="off">
+  <button id="b">Entrar</button>
+  <p id="m"></p>
+  <p class="small">O uso desta app (aberturas e pesquisas) fica registado para quem a gere.</p>
+</div>
+<script>
+(function(){
+  var U='https://iwgwyhhoqcqlyycikxsy.supabase.co',K='sb_publishable_aJFRV_nTZHZgyFXInXkzRA_7mQNXkyO';
+  function get(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):''}catch(e){return ''}}
+  function set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+  var dev=get('dg_device');if(!dev){dev=Math.random().toString(36).slice(2)+Date.now().toString(36);set('dg_device',dev)}
+  var m=document.getElementById('m'),c=document.getElementById('c'),b=document.getElementById('b');
+  async function go(code){
+    if(!code)return;m.style.color='#8087a0';m.textContent='A entrar…';var r=null;
+    try{var x=await fetch(U+'/rest/v1/rpc/dg_enter',{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:JSON.stringify({p_code:code,p_device:dev,p_with_app:true})});if(x.ok)r=await x.json()}catch(e){}
+    m.style.color='#e0566b';
+    if(!r){m.textContent='Sem ligação. Tenta outra vez.';return}
+    if(!r.ok){set('dg_code','');m.textContent='Código inválido ou desativado.';return}
+    if(!r.html){m.textContent='Ainda não há nenhuma versão publicada.';return}
+    set('dg_code',code);var html=r.html;delete r.html;
+    var boot='window.__DG_GATED=1;window.__DG_MEMBER='+JSON.stringify(r).replace(/</g,'\\u003c')+';';
+    html=html.replace('<script>',function(){return '<script>'+boot});
+    document.open();document.write(html);document.close();
+  }
+  b.onclick=function(){go(c.value.trim())};
+  c.onkeydown=function(e){if(e.key==='Enter')go(c.value.trim())};
+  var saved=get('dg_code');if(saved){c.value=saved;go(saved)}
+})();
+</script>
+</body>
+</html>
